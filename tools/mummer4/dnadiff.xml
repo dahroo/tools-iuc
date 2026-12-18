@@ -11,6 +11,13 @@
         ln -s $query_sequence query.fa &&
         dnadiff
             'reference.fa' 'query.fa'
+        #if $report_only == 'no' and $include_headers:
+            && { printf '[S1]\t[E1]\t[S2]\t[E2]\t[LEN 1]\t[LEN 2]\t[%% IDY]\t[LEN R]\t[LEN Q]\t[COV R]\t[COV Q]\t[REF TAG]\t[QUERY TAG]\n'; cat out.1coords; } > out.1coords.tmp && mv out.1coords.tmp out.1coords
+            && { printf '[S1]\t[E1]\t[S2]\t[E2]\t[LEN 1]\t[LEN 2]\t[%% IDY]\t[LEN R]\t[LEN Q]\t[COV R]\t[COV Q]\t[REF TAG]\t[QUERY TAG]\n'; cat out.mcoords; } > out.mcoords.tmp && mv out.mcoords.tmp out.mcoords
+            && { printf '[P1]\t[REF SUB]\t[QUERY SUB]\t[P2]\t[BUFF]\t[DIST]\t[LEN REF]\t[LEN QUERY]\t[REF FRAME]\t[QUERY FRAME]\t[REF TAG]\t[QUERY TAG]\n'; cat out.snps; } > out.snps.tmp && mv out.snps.tmp out.snps
+            && { printf 'Seq ID\tFeature Type\tFeature Start\tFeature End\tFeature Length\n'; cat out.rdiff; } > out.rdiff.tmp && mv out.rdiff.tmp out.rdiff
+            && { printf 'Seq ID\tFeature Type\tFeature Start\tFeature End\tFeature Length\n'; cat out.qdiff; } > out.qdiff.tmp && mv out.qdiff.tmp out.qdiff
+        #end if
 
         ]]>
     </command>
@@ -21,6 +28,7 @@
             <option value="yes">YES</option>
             <option value="no">NO</option>
         </param>
+        <param name="include_headers" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Write column headers into tabular output files?" help="Only applies when 'Output only the general report file?' is set to NO. Prepends column header rows matching the Galaxy metadata to the 1coords, mcoords, snps, rdiff, and qdiff outputs." />
     </inputs>
     <outputs>
         <data name="report" format="txt" from_work_dir="out.report" label="${tool.name} on ${on_string}: report" />
@@ -78,6 +86,42 @@
             <output name="snps" ftype="tabular" compare="diff" value="snps.txt"/>
             <output name="rdiff" ftype="tabular" compare="diff" value="rdiff.txt"/>
             <output name="qdiff" ftype="tabular" compare="diff" value="qdiff.txt"/>
+        </test>
+        <test expect_num_outputs="9">
+            <param name="reference_sequence" ftype="fasta" value="human_aqp3.fasta" />
+            <param name="query_sequence" ftype="fasta" value="mouse_aqp3.fasta"/>
+            <param name="report_only" value="no" />
+            <param name="include_headers" value="true" />
+            <output name="coords1" ftype="tabular">
+                <assert_contents>
+                    <has_line line="[S1]&#9;[E1]&#9;[S2]&#9;[E2]&#9;[LEN 1]&#9;[LEN 2]&#9;[% IDY]&#9;[LEN R]&#9;[LEN Q]&#9;[COV R]&#9;[COV Q]&#9;[REF TAG]&#9;[QUERY TAG]"/>
+                    <has_n_lines n="3"/>
+                </assert_contents>
+            </output>
+            <output name="mcoords" ftype="tabular">
+                <assert_contents>
+                    <has_line line="[S1]&#9;[E1]&#9;[S2]&#9;[E2]&#9;[LEN 1]&#9;[LEN 2]&#9;[% IDY]&#9;[LEN R]&#9;[LEN Q]&#9;[COV R]&#9;[COV Q]&#9;[REF TAG]&#9;[QUERY TAG]"/>
+                    <has_n_lines n="3"/>
+                </assert_contents>
+            </output>
+            <output name="snps" ftype="tabular">
+                <assert_contents>
+                    <has_line line="[P1]&#9;[REF SUB]&#9;[QUERY SUB]&#9;[P2]&#9;[BUFF]&#9;[DIST]&#9;[LEN REF]&#9;[LEN QUERY]&#9;[REF FRAME]&#9;[QUERY FRAME]&#9;[REF TAG]&#9;[QUERY TAG]"/>
+                    <has_text text="NG_007476.1:4960-11439"/>
+                </assert_contents>
+            </output>
+            <output name="rdiff" ftype="tabular">
+                <assert_contents>
+                    <has_line line="Seq ID&#9;Feature Type&#9;Feature Start&#9;Feature End&#9;Feature Length"/>
+                    <has_n_lines n="4"/>
+                </assert_contents>
+            </output>
+            <output name="qdiff" ftype="tabular">
+                <assert_contents>
+                    <has_line line="Seq ID&#9;Feature Type&#9;Feature Start&#9;Feature End&#9;Feature Length"/>
+                    <has_n_lines n="4"/>
+                </assert_contents>
+            </output>
         </test>
     </tests>
      <help><![CDATA[
