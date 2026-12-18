@@ -83,16 +83,59 @@
      <help><![CDATA[
 This script is a wrapper around nucmer that builds an alignment using default parameters, and runs many of nucmer's helper scripts to process the output and report alignment statistics, SNPs, breakpoints, etc. It is designed for evaluating the sequence and structural similarity of two highly similar sequence sets. E.g. comparing two different assemblies of the same organism, or comparing two strains of the same species.
 
-**Output files:**
-    * report: Summary of alignments, differences and SNPs
-    * delta: Standard nucmer alignment output
-    * 1delta: 1-to-1 alignment from delta-filter -1
-    * mdelta: M-to-M alignment from delta-filter -m
-    * 1coords: 1-to-1 coordinates from show-coords -THrcl .1delta
-    * mcoords: M-to-M coordinates from show-coords -THrcl .mdelta
-    * snps: SNPs from show-snps -rlTHC .1delta
-    * rdiff: Classified ref breakpoints from show-diff -rH .mdelta
-    * qdiff: Classified qry breakpoints from show-diff -qH .mdelta
+**Output files**
+
+* **report**: Summary of sequence counts/lengths, alignment coverage, identity, rearrangements, indels, and SNPs.
+* **delta**: Standard unfiltered ``nucmer`` alignment output.
+* **1delta**: 1-to-1 filtered alignment produced by ``delta-filter -1`` (best global 1-to-1 subset of alignments).
+* **mdelta**: Many-to-many filtered alignment produced by ``delta-filter -m`` (allows duplications/repeats while filtering redundant overlaps).
+* **1coords**: 1-to-1 alignment coordinates produced by ``show-coords -THrcl`` on ``.1delta`` (sorted by reference ID and coordinate).
+* **mcoords**: Many-to-many alignment coordinates produced by ``show-coords -THrcl`` on ``.mdelta`` (sorted by reference ID and coordinate).
+* **snps**: Unambiguous SNPs and single-base indels produced by ``show-snps -rlTHC`` on ``.1delta`` (``-C`` excludes ambiguous overlapping alignments).
+* **rdiff**: Structural alignment breakpoints on the reference sequences produced by ``show-diff -rH`` on ``.mdelta``.
+* **qdiff**: Structural alignment breakpoints on the query sequences produced by ``show-diff -qH`` on ``.mdelta``.
+
+**Columns in ``1coords`` and ``mcoords``**
+
+1. ``[S1]``: Start position in the reference sequence.
+2. ``[E1]``: End position in the reference sequence.
+3. ``[S2]``: Start position in the query sequence.
+4. ``[E2]``: End position in the query sequence.
+5. ``[LEN 1]``: Length of the alignment in the reference sequence.
+6. ``[LEN 2]``: Length of the alignment in the query sequence.
+7. ``[% IDY]``: Percent identity of the alignment.
+8. ``[LEN R]``: Total length of the reference sequence.
+9. ``[LEN Q]``: Total length of the query sequence.
+10. ``[COV R]``: Percent of the reference sequence covered by this alignment.
+11. ``[COV Q]``: Percent of the query sequence covered by this alignment.
+12. ``[REF TAG]``: Reference sequence ID.
+13. ``[QUERY TAG]``: Query sequence ID.
+
+**Columns in ``snps``**
+
+1. ``[P1]``: Position in the reference sequence.
+2. ``[REF SUB]``: Reference base (``.`` denotes an insertion in the query).
+3. ``[QUERY SUB]``: Query base (``.`` denotes a deletion in the query).
+4. ``[P2]``: Position in the query sequence.
+5. ``[BUFF]``: Distance to the nearest mismatch (SNP, indel, or alignment end) in the same alignment on the reference.
+6. ``[DIST]``: Distance to the nearest sequence end.
+7. ``[LEN REF]``: Total length of the reference sequence.
+8. ``[LEN QUERY]``: Total length of the query sequence.
+9. ``[REF FRAME]``: Reference reading frame / strand sign (``1`` or ``-1``).
+10. ``[QUERY FRAME]``: Query reading frame / strand sign (``1`` or ``-1``).
+11. ``[REF TAG]``: Reference sequence ID.
+12. ``[QUERY TAG]``: Query sequence ID.
+
+**Columns and feature types in ``rdiff`` and ``qdiff``**
+
+The first five columns are ``Seq ID``, ``Feature Type``, ``Feature Start``, ``Feature End``, and ``Feature Length``. Positions always refer to the sequence given in ``Seq ID``. Negative feature lengths indicate overlapping adjacent alignment blocks. Additional columns depend on the feature type:
+
+* ``GAP``: Gap between two mutually consistent alignments (adds ``gap-length-R``, ``gap-length-Q``, ``gap-diff`` — 7 columns total).
+* ``DUP``: Inserted duplication (5 columns).
+* ``BRK``: Unaligned/inserted sequence at a sequence boundary or break (5 columns).
+* ``JMP``: Rearrangement jump (5 columns).
+* ``INV``: Rearrangement with inversion (5 columns).
+* ``SEQ``: Rearrangement involving another sequence (adds ``prev-sequence``, ``next-sequence`` — 7 columns total).
     ]]></help>
     <expand macro="citation" />
 </tool>
