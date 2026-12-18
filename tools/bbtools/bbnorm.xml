@@ -23,18 +23,22 @@
 #end if
 
 #if $read1.ext.endswith('.gz'):
-    #set read1_file = 'forward.fastq.gz'
+    #set read1_ext = 'fastq.gz'
 #else
-    #set read1_file = 'forward.fastq'
+    #set read1_ext = 'fastq'
 #end if
+#set read1_file = 'forward.' + $read1_ext
+#set out1_file = 'normalised_R1.' + $read1_ext
 ln -s '${read1}' '${read1_file}' &&
 
 #if $str($input_type_cond.input_type) in ['PE_2files', 'paired']:
     #if $read2.ext.endswith('.gz'):
-        #set read2_file = 'reverse.fastq.gz'
+        #set read2_ext = 'fastq.gz'
     #else
-        #set read2_file = 'reverse.fastq'
+        #set read2_ext = 'fastq'
     #end if
+    #set read2_file = 'reverse.' + $read2_ext
+    #set out2_file = 'normalised_R2.' + $read2_ext
     ln -s '${read2}' '${read2_file}' &&
 #end if
 
@@ -65,9 +69,9 @@ bbnorm.sh tmpdir="\$TMPDIR" t="\${GALAXY_SLOTS:-2}"
 #end if
 
 #### Output options
-out=normalised_R1.fastq
+out='${out1_file}'
 #if $str($input_type_cond.input_type) in ['PE_2files', 'paired']:
-    out2=normalised_R2.fastq
+    out2='${out2_file}'
 #end if
 #if $output_options.save_discarded_reads:
     outt=discarded.fastq
@@ -124,6 +128,17 @@ lowthresh=$error_det_params.lowthresh
     meo=$error_corr_params.meo
     mue=$error_corr_params.mue
     overlap=$error_corr_params.overlap
+#end if
+
+&&
+#if str($input_type_cond.input_type) == 'paired':
+    mv '${out1_file}' '${output_pair.forward}' &&
+    mv '${out2_file}' '${output_pair.reverse}'
+#elif str($input_type_cond.input_type) == 'PE_2files':
+    mv '${out1_file}' '${output_normalised_R1}' &&
+    mv '${out2_file}' '${output_normalised_R2}'
+#else:
+    mv '${out1_file}' '${output_normalised_R1}'
 #end if
 ]]></command>
     <inputs>
@@ -220,16 +235,16 @@ lowthresh=$error_det_params.lowthresh
         </section>
     </inputs>
     <outputs>
-        <data name="output_normalised_R1" format_source="input_type_cond|read1" from_work_dir="normalised_R1.fastq" label="${tool.name} on ${on_string} (normalised R1 reads)">
+        <data name="output_normalised_R1" format_source="input_type_cond|read1" label="${tool.name} on ${on_string} (normalised R1 reads)">
             <filter>input_type_cond['input_type'] != 'paired'</filter>
         </data>
-        <data name="output_normalised_R2" format_source="input_type_cond|read2" from_work_dir="normalised_R2.fastq" label="${tool.name} on ${on_string} (normalised R2 reads)">
+        <data name="output_normalised_R2" format_source="input_type_cond|read2" label="${tool.name} on ${on_string} (normalised R2 reads)">
             <filter>input_type_cond['input_type'] == 'PE_2files'</filter>
         </data>
         <collection name="output_pair" type="paired" format_source="input_type_cond|reads_collection" label="${tool.name} on ${on_string} (normalised reads)">
             <filter>input_type_cond['input_type'] == 'paired'</filter>
-            <data name="forward" from_work_dir="normalised_R1.fastq" label="${tool.name} on ${on_string} (normalised R1 reads)"/>
-            <data name="reverse" from_work_dir="normalised_R2.fastq" label="${tool.name} on ${on_string} (normalised R2 reads)"/>
+            <data name="forward" label="${tool.name} on ${on_string} (normalised R1 reads)"/>
+            <data name="reverse" label="${tool.name} on ${on_string} (normalised R2 reads)"/>
         </collection>
         <data name="output_discarded" format="fastqsanger" from_work_dir="discarded.fastq" label="${tool.name} on ${on_string} (discarded reads)">
             <filter>output_options['save_discarded_reads'] is True</filter>
@@ -266,7 +281,7 @@ lowthresh=$error_det_params.lowthresh
                 <param name="deterministic" value="true"/>
                 <param name="mindepth" value="0"/>
             </section>
-            <output name="output_normalised_R1" ftype="fastqsanger.gz" value="bbnorm/normalised_R1.fastq"/>
+            <output name="output_normalised_R1" ftype="fastqsanger.gz" value="bbnorm/normalised_R1.fastq" decompress="true"/>
         </test>
         <!-- PE as an interleaved file -->
         <test expect_num_outputs="4">
@@ -322,6 +337,67 @@ lowthresh=$error_det_params.lowthresh
             <output_collection name="output_pair" type="paired" count="2">
                 <element name="forward" ftype="fastqsanger" value="bbnorm/normalised_R1.fastq"/>
                 <element name="reverse" ftype="fastqsanger" value="bbnorm/normalised_R2.fastq"/>
+            </output_collection>
+        </test>
+        <!-- Single end & PE 2files compressed output actually produces gzipped FASTQ (issue #6889) -->
+        <test expect_num_outputs="1">
+            <conditional name="input_type_cond">
+                <param name="input_type" value="single_end"/>
+                <param name="read1" value="bbnorm/input_R1.fastq.gz" ftype="fastqsanger.gz"/>
+            </conditional>
+            <param name="target" value="4"/>
+            <section name="norm_params">
+                <param name="deterministic" value="true"/>
+                <param name="mindepth" value="0"/>
+            </section>
+            <output name="output_normalised_R1" ftype="fastqsanger.gz">
+                <assert_contents>
+                    <has_size min="100" max="600"/>
+                </assert_contents>
+            </output>
+        </test>
+        <!-- PE as 2 compressed files -->
+        <test expect_num_outputs="2">
+            <conditional name="input_type_cond">
+                <param name="input_type" value="PE_2files"/>
+                <param name="read1" value="bbnorm/input_R1.fastq.gz" ftype="fastqsanger.gz"/>
+                <param name="read2" value="bbnorm/input_R2.fastq.gz" ftype="fastqsanger.gz"/>
+            </conditional>
+            <param name="target" value="4"/>
+            <section name="norm_params">
+                <param name="deterministic" value="true"/>
+                <param name="mindepth" value="0"/>
+            </section>
+            <output name="output_normalised_R1" ftype="fastqsanger.gz">
+                <assert_contents>
+                    <has_size min="100" max="600"/>
+                </assert_contents>
+            </output>
+            <output name="output_normalised_R2" ftype="fastqsanger.gz">
+                <assert_contents>
+                    <has_size min="100" max="600"/>
+                </assert_contents>
+            </output>
+        </test>
+        <!-- Paired end compressed collection -->
+        <test expect_num_outputs="3">
+            <conditional name="input_type_cond">
+                <param name="input_type" value="paired"/>
+                <param name="reads_collection">
+                    <collection type="paired">
+                        <element name="forward" ftype="fastqsanger.gz" value="bbnorm/input_R1.fastq.gz"/>
+                        <element name="reverse" ftype="fastqsanger.gz" value="bbnorm/input_R2.fastq.gz"/>
+                    </collection>
+                </param>
+            </conditional>
+            <param name="target" value="4"/>
+            <section name="norm_params">
+                <param name="deterministic" value="true"/>
+                <param name="mindepth" value="0"/>
+            </section>
+            <output_collection name="output_pair" type="paired" count="2">
+                <element name="forward" ftype="fastqsanger.gz" file="bbnorm/normalised_R1.fastq" decompress="true"/>
+                <element name="reverse" ftype="fastqsanger.gz" file="bbnorm/normalised_R2.fastq" decompress="true"/>
             </output_collection>
         </test>
     </tests>
