@@ -8,7 +8,7 @@
         </requirements>
     </xml>
     <token name="@TOOL_VERSION@">2.68</token>
-    <token name="@VERSION_SUFFIX@">1</token>
+    <token name="@VERSION_SUFFIX@">2</token>
     <token name="@PROFILE@">25.0</token>
     <xml name="xrefs">
         <xrefs>
@@ -233,6 +233,7 @@ Stacks was developed by Julian Catchen with contributions from Angel Amores, Pau
             <param name="input_type_select" type="select" label="Short read data from individuals" help="@HELP@">
                 <option value="single" selected="true">@SE_OPTION@</option>
                 <option value="paired">(paired) dataset list</option>
+                <yield name="extra_options"/>
             </param>
             <when value="single">
                 <param name="fqinputs" argument="-f" format="fastqsanger,fastqsanger.gz,fasta,fasta.gz" type="data" label="Reads" multiple="@MULTIPLE@" optional="@FASTQ_OPTIONAL@"/>
@@ -240,6 +241,7 @@ Stacks was developed by Julian Catchen with contributions from Angel Amores, Pau
             <when value="paired">
                 <param name="fqinputs" argument="-f" type="data_collection" collection_type="@LISTTYPE@" format="fastqsanger,fastqsanger.gz,fasta,fasta.gz" label="List for forward reads or read pairs" optional="@FASTQ_OPTIONAL@"/>
             </when>
+            <yield name="extra_whens"/>
         </conditional>
     </xml>
     <!-- helper functions for linking fastq data sets -->
