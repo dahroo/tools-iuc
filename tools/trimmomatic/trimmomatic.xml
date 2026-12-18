@@ -14,6 +14,9 @@
     <requirement type="package" version="9.12">coreutils</requirement>
     <requirement type="package" version="1.88">biopython</requirement>
   </requirements>
+  <stdio>
+    <regex match="Invalid FASTQ(/FASTA)? name line" source="both" level="fatal" description="Input file is not in valid FASTQ format (invalid FASTQ header line)." />
+  </stdio>
   <command detect_errors="aggressive"><![CDATA[
   @CONDA_TRIMMOMATIC_JAR_PATH@ &&
   @CONDA_TRIMMOMATIC_ADAPTERS_PATH@ &&
@@ -614,6 +617,21 @@ ${from_text_area}</configfile>
         <has_text text="The forward and reverse inputs have different numbers of reads (10 and 4)." />
         <has_text text="The first forward read is 'MISEQ:1:000000000-A2Y1L:1:1101:19264:2433'" />
       </assert_stderr>
+    </test>
+    <test expect_failure="true" expect_exit_code="1">
+      <!-- Non-FASTQ input reports a clear error description via stdio (#5627) -->
+      <conditional name="readtype">
+        <param name="single_or_paired" value="se" />
+        <param name="fastq_in" value="invalid_input.fastq" ftype="fastqsanger" />
+      </conditional>
+      <repeat name="operations">
+        <conditional name="operation">
+          <param name="name" value="SLIDINGWINDOW" />
+        </conditional>
+      </repeat>
+      <assert_stdout>
+        <has_text text="Input file is not in valid FASTQ format (invalid FASTQ header line)." />
+      </assert_stdout>
     </test>
   </tests>
   <help><![CDATA[
